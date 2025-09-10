@@ -692,8 +692,12 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
               <ContentRow 
                 key={`${platform}-${index}`}
                 item={item}
+                platform={platform}
                 onCopy={onCopy}
                 onDownload={onDownload}
+                onPostToInstagram={postToInstagram}
+                instagramConnected={instagramConnected}
+                posting={posting}
                 onClick={(clickedItem) => {
                   console.log('Item clicked in map:', clickedItem); // Debug log
                   openDrawer(clickedItem);
