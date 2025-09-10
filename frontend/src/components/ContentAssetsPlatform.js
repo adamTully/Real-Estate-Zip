@@ -645,6 +645,49 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
         </div>
       </div>
 
+      {/* Instagram Connection Status */}
+      {platform === 'instagram' && (
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Instagram className="w-5 h-5 text-pink-500" />
+              <div>
+                <h4 className="font-medium text-neutral-900 text-sm">Instagram Connection</h4>
+                {instagramConnected ? (
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <span>Connected - Ready to post</span>
+                  </div>
+                ) : (
+                  <p className="text-sm text-neutral-500">Connect your Instagram account to post directly</p>
+                )}
+              </div>
+            </div>
+            
+            {!instagramConnected && (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={connectInstagram}
+                className="bg-pink-500 hover:bg-pink-600"
+              >
+                <Instagram className="w-4 h-4 mr-2" />
+                Connect Instagram
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
+      
+      {/* Instagram Posting Error/Success Messages */}
+      {platform === 'instagram' && postingError && (
+        <div className={`${postingError.startsWith('✅') ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border rounded-lg p-3`}>
+          <p className={`text-sm ${postingError.startsWith('✅') ? 'text-green-700' : 'text-red-700'}`}>
+            {postingError}
+          </p>
+        </div>
+      )}
+
       {/* Progress Bar */}
       {loading && (
         <Card className="p-4">
