@@ -784,6 +784,10 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
         item={selectedItem}
         onCopy={onCopy}
         platformLabel={platformLabels[platform]}
+        platform={platform}
+        onPostToInstagram={postToInstagram}
+        instagramConnected={instagramConnected}
+        posting={posting}
       />
     </div>
   );
