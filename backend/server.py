@@ -1871,6 +1871,163 @@ async def generate_platform_content(
         logging.error(f"Error generating {platform} content for {zip_code}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error generating {platform} content: {str(e)}")
 
+# Instagram Integration Endpoints
+@api_router.get("/instagram/auth-url")
+async def get_instagram_auth_url(current_user: dict = Depends(get_current_user)):
+    """Get Instagram OAuth authorization URL"""
+    instagram_service = InstagramService()
+    state = f"user_{current_user['_id']}"  # Include user ID for security
+    auth_url = instagram_service.get_oauth_url(state=state)
+    
+    return {
+        "auth_url": auth_url,
+        "message": "Redirect user to this URL to connect Instagram account"
+    }
+
+@api_router.get("/instagram/callback")
+async def instagram_oauth_callback(code: str, state: str = None):
+    """Handle Instagram OAuth callback"""
+    try:
+        if not state or not state.startswith('user_'):
+            raise HTTPException(status_code=400, detail="Invalid OAuth state")
+        
+        user_id = state.replace('user_', '')
+        
+        # Exchange code for token
+        instagram_service = InstagramService()
+        token_info = await instagram_service.exchange_code_for_token(code)
+        
+        # Calculate token expiration
+        expires_at = datetime.utcnow() + timedelta(seconds=token_info['expires_in'])
+        
+        # Save Instagram connection to database
+        connection = InstagramConnection(
+            user_id=user_id,
+            instagram_user_id=token_info['user_id'],
+            username=token_info['username'],
+            access_token=token_info['access_token'],
+            token_expires_at=expires_at,
+            account_type=token_info['account_type']
+        )
+        
+        # Remove any existing connection for this user
+        await instagram_connections_collection.delete_many({"user_id": user_id})
+        
+        # Insert new connection
+        await instagram_connections_collection.insert_one(connection.dict())
+        
+        # Redirect to frontend success page
+        frontend_url = os.environ.get('REACT_APP_BACKEND_URL', '').replace('/api', '')
+        success_url = f"{frontend_url}/dashboard?instagram_connected=true"
+        
+        return RedirectResponse(url=success_url)
+        
+    except Exception as e:
+        logging.error(f"Instagram OAuth callback error: {str(e)}")
+        # Redirect to frontend error page
+        frontend_url = os.environ.get('REACT_APP_BACKEND_URL', '').replace('/api', '')
+        error_url = f"{frontend_url}/dashboard?instagram_error=true"
+        return RedirectResponse(url=error_url)
+
+@api_router.get("/instagram/connection")
+async def get_instagram_connection(current_user: dict = Depends(get_current_user)):
+    """Get user's Instagram connection status"""
+    connection = await instagram_connections_collection.find_one({
+        "user_id": current_user["_id"],
+        "is_active": True
+    })
+    
+    if not connection:
+        return {
+            "connected": False,
+            "message": "No Instagram account connected"
+        }
+    
+    # Check if token is expired
+    if connection.get('token_expires_at') and connection['token_expires_at'] < datetime.utcnow():
+        # Try to refresh token
+        try:
+            instagram_service = InstagramService()
+            refreshed_token = await instagram_service.refresh_token(connection['access_token'])
+            
+            # Update token in database
+            new_expires_at = datetime.utcnow() + timedelta(seconds=refreshed_token['expires_in'])
+            await instagram_connections_collection.update_one(
+                {"_id": connection["_id"]},
+                {
+                    "$set": {
+                        "access_token": refreshed_token['access_token'],
+                        "token_expires_at": new_expires_at
+                    }
+                }
+            )
+            connection['access_token'] = refreshed_token['access_token']
+            
+        except Exception as e:
+            logging.error(f"Failed to refresh Instagram token: {str(e)}")
+            return {
+                "connected": False,
+                "message": "Instagram token expired and refresh failed",
+                "error": "Please reconnect your Instagram account"
+            }
+    
+    return {
+        "connected": True,
+        "username": connection['username'],
+        "account_type": connection['account_type'],
+        "connected_at": connection['connected_at'],
+        "message": "Instagram account connected successfully"
+    }
+
+@api_router.post("/instagram/post", response_model=InstagramPostResponse)
+async def post_to_instagram(
+    post_request: InstagramPostRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """Post content to Instagram"""
+    # Get user's Instagram connection
+    connection = await instagram_connections_collection.find_one({
+        "user_id": current_user["_id"],
+        "is_active": True
+    })
+    
+    if not connection:
+        return InstagramPostResponse(
+            success=False,
+            message="No Instagram account connected",
+            error="Please connect your Instagram account first"
+        )
+    
+    # Post to Instagram
+    instagram_service = InstagramService()
+    result = await instagram_service.post_to_instagram(
+        access_token=connection['access_token'],
+        content=post_request.content,
+        image_url=post_request.image_url
+    )
+    
+    return InstagramPostResponse(
+        success=result['success'],
+        post_id=result.get('post_id'),
+        permalink=result.get('permalink'),
+        message=result['message'],
+        error=result.get('error')
+    )
+
+@api_router.delete("/instagram/disconnect")
+async def disconnect_instagram(current_user: dict = Depends(get_current_user)):
+    """Disconnect Instagram account"""
+    result = await instagram_connections_collection.update_many(
+        {"user_id": current_user["_id"]},
+        {"$set": {"is_active": False}}
+    )
+    
+    return {
+        "success": True,
+        "message": "Instagram account disconnected successfully",
+        "connections_removed": result.modified_count
+    }
+
 # Mount router and middleware
 app.include_router(api_router)
 app.add_middleware(
