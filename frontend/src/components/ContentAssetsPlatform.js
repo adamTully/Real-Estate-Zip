@@ -209,7 +209,7 @@ const ContentRow = ({ item, onCopy, onDownload, onClick, platform, onPostToInsta
 );
 
 // Content Drawer Component
-const ContentDrawer = ({ isOpen, onClose, item, onCopy, platformLabel }) => {
+const ContentDrawer = ({ isOpen, onClose, item, onCopy, platformLabel, platform, onPostToInstagram, instagramConnected, posting }) => {
   if (!isOpen || !item) return null;
 
   return (
