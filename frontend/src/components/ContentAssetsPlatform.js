@@ -335,6 +335,32 @@ const ContentDrawer = ({ isOpen, onClose, item, onCopy, platformLabel, platform,
             <div className="flex items-center justify-between">
               <span className="text-sm text-neutral-500">{item.name}</span>
               <div className="flex gap-2">
+                {/* Instagram Post Button - only show for Instagram platform */}
+                {platform === 'instagram' && (
+                  <Button 
+                    variant={instagramConnected ? "default" : "outline"}
+                    onClick={() => {
+                      if (instagramConnected) {
+                        onPostToInstagram(item);
+                      } else {
+                        alert('Please connect your Instagram account first');
+                      }
+                    }}
+                    disabled={posting}
+                    className={instagramConnected 
+                      ? "gap-2 bg-pink-500 hover:bg-pink-600 text-white"
+                      : "gap-2 border-pink-300 text-pink-600 hover:bg-pink-50"
+                    }
+                  >
+                    {posting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Instagram className="w-4 h-4" />
+                    )}
+                    {posting ? 'Posting...' : 'Post to Instagram'}
+                  </Button>
+                )}
+                
                 <Button 
                   variant="outline" 
                   onClick={() => onCopy(item.content)}
