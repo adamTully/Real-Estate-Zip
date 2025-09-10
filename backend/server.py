@@ -888,6 +888,150 @@ Requirements:
             ]
         }
 
+# Instagram Service
+class InstagramService:
+    def __init__(self):
+        pass
+    
+    def get_oauth_url(self, state: str = None) -> str:
+        """Generate Instagram OAuth authorization URL"""
+        params = {
+            'client_id': INSTAGRAM_APP_ID,
+            'redirect_uri': INSTAGRAM_REDIRECT_URI,
+            'scope': 'user_profile,user_media',
+            'response_type': 'code'
+        }
+        if state:
+            params['state'] = state
+            
+        return f"{INSTAGRAM_OAUTH_BASE_URL}/authorize?" + urllib.parse.urlencode(params)
+    
+    async def exchange_code_for_token(self, code: str) -> Dict[str, Any]:
+        """Exchange authorization code for access token"""
+        try:
+            # Step 1: Get short-lived token
+            token_url = f"{INSTAGRAM_OAUTH_BASE_URL}/access_token"
+            token_data = {
+                'client_id': INSTAGRAM_APP_ID,
+                'client_secret': INSTAGRAM_APP_SECRET,
+                'grant_type': 'authorization_code',
+                'redirect_uri': INSTAGRAM_REDIRECT_URI,
+                'code': code
+            }
+            
+            response = requests.post(token_url, data=token_data)
+            response.raise_for_status()
+            token_info = response.json()
+            
+            # Step 2: Exchange for long-lived token
+            long_lived_url = f"{INSTAGRAM_BASE_URL}/access_token"
+            long_lived_data = {
+                'grant_type': 'ig_exchange_token',
+                'client_secret': INSTAGRAM_APP_SECRET,
+                'access_token': token_info['access_token']
+            }
+            
+            long_lived_response = requests.get(long_lived_url, params=long_lived_data)
+            long_lived_response.raise_for_status()
+            long_lived_token = long_lived_response.json()
+            
+            # Step 3: Get user profile info
+            profile_url = f"{INSTAGRAM_BASE_URL}/me"
+            profile_params = {
+                'fields': 'id,username,account_type',
+                'access_token': long_lived_token['access_token']
+            }
+            
+            profile_response = requests.get(profile_url, params=profile_params)
+            profile_response.raise_for_status()
+            profile_info = profile_response.json()
+            
+            return {
+                'access_token': long_lived_token['access_token'],
+                'expires_in': long_lived_token.get('expires_in', 5184000),  # Default 60 days
+                'user_id': profile_info['id'],
+                'username': profile_info['username'],
+                'account_type': profile_info.get('account_type', 'PERSONAL')
+            }
+            
+        except requests.exceptions.RequestException as e:
+            logging.error(f"Instagram OAuth error: {str(e)}")
+            raise HTTPException(status_code=400, detail=f"Failed to connect Instagram account: {str(e)}")
+    
+    async def post_to_instagram(self, access_token: str, content: str, image_url: str = None) -> Dict[str, Any]:
+        """Post content to Instagram"""
+        try:
+            if not image_url:
+                # For text-only posts, Instagram requires an image, so we'll create a simple text image
+                # This is a simplified version - in production you'd want a proper image generation service
+                raise HTTPException(status_code=400, detail="Instagram posts require an image. Please provide an image_url.")
+            
+            # Step 1: Create media container
+            container_url = f"{INSTAGRAM_BASE_URL}/me/media"
+            container_data = {
+                'image_url': image_url,
+                'caption': content,
+                'access_token': access_token
+            }
+            
+            container_response = requests.post(container_url, data=container_data)
+            container_response.raise_for_status()
+            container_info = container_response.json()
+            
+            # Step 2: Publish the media
+            publish_url = f"{INSTAGRAM_BASE_URL}/me/media_publish"
+            publish_data = {
+                'creation_id': container_info['id'],
+                'access_token': access_token
+            }
+            
+            publish_response = requests.post(publish_url, data=publish_data)
+            publish_response.raise_for_status()
+            publish_info = publish_response.json()
+            
+            # Step 3: Get post permalink
+            post_url = f"{INSTAGRAM_BASE_URL}/{publish_info['id']}"
+            post_params = {
+                'fields': 'permalink',
+                'access_token': access_token
+            }
+            
+            post_response = requests.get(post_url, params=post_params)
+            post_response.raise_for_status()
+            post_details = post_response.json()
+            
+            return {
+                'success': True,
+                'post_id': publish_info['id'],
+                'permalink': post_details.get('permalink'),
+                'message': 'Posted successfully to Instagram'
+            }
+            
+        except requests.exceptions.RequestException as e:
+            logging.error(f"Instagram posting error: {str(e)}")
+            return {
+                'success': False,
+                'error': f"Failed to post to Instagram: {str(e)}",
+                'message': 'Failed to post to Instagram'
+            }
+    
+    async def refresh_token(self, access_token: str) -> Dict[str, Any]:
+        """Refresh Instagram access token"""
+        try:
+            refresh_url = f"{INSTAGRAM_BASE_URL}/refresh_access_token"
+            refresh_params = {
+                'grant_type': 'ig_refresh_token',
+                'access_token': access_token
+            }
+            
+            response = requests.get(refresh_url, params=refresh_params)
+            response.raise_for_status()
+            return response.json()
+            
+        except requests.exceptions.RequestException as e:
+            logging.error(f"Instagram token refresh error: {str(e)}")
+            raise HTTPException(status_code=400, detail=f"Failed to refresh Instagram token: {str(e)}")
+
 # Status helpers
 async def _init_status(zip_code: str) -> Dict[str, Any]:
     now = datetime.utcnow()
