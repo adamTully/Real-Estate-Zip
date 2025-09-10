@@ -347,6 +347,89 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
   const [progressText, setProgressText] = useState('');
   const [selectedItem, setSelectedItem] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  
+  // Instagram posting states
+  const [instagramConnected, setInstagramConnected] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [postingError, setPostingError] = useState('');
+  
+  // Check Instagram connection status on mount (only for Instagram platform)
+  React.useEffect(() => {
+    if (platform === 'instagram') {
+      checkInstagramConnection();
+    }
+  }, [platform]);
+  
+  const checkInstagramConnection = async () => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      if (!token) return;
+      
+      const response = await axios.get(`${API}/instagram/connection`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      setInstagramConnected(response.data.connected);
+    } catch (err) {
+      console.error('Error checking Instagram connection:', err);
+      setInstagramConnected(false);
+    }
+  };
+  
+  const connectInstagram = async () => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        setPostingError('Authentication required');
+        return;
+      }
+
+      const response = await axios.get(`${API}/instagram/auth-url`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      // Redirect to Instagram OAuth
+      window.location.href = response.data.auth_url;
+    } catch (err) {
+      console.error('Error getting Instagram auth URL:', err);
+      setPostingError(err.response?.data?.detail || 'Failed to connect Instagram');
+    }
+  };
+  
+  const postToInstagram = async (item) => {
+    try {
+      setPosting(true);
+      setPostingError('');
+      const token = localStorage.getItem('auth_token');
+      
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      // For now, we'll post without an image (Instagram actually requires images, but we'll handle that on backend)
+      const postContent = `${item.content}\n\n${item.hashtags || ''}`.trim();
+      
+      const response = await axios.post(`${API}/instagram/post`, {
+        content: postContent,
+        image_url: null // For MVP, posting without images
+      }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (response.data.success) {
+        // Show success message
+        setPostingError('✅ Posted successfully to Instagram!');
+        setTimeout(() => setPostingError(''), 5000);
+      } else {
+        throw new Error(response.data.error || 'Failed to post to Instagram');
+      }
+    } catch (err) {
+      console.error('Error posting to Instagram:', err);
+      setPostingError(err.response?.data?.error || err.message || 'Failed to post to Instagram');
+    } finally {
+      setPosting(false);
+    }
+  };
 
   const openDrawer = (item) => {
     console.log('Opening drawer for item:', item); // Debug log
