@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Download, RefreshCw, FileText, Instagram, Facebook, Linkedin, Twitter, Music, Youtube, Hash, PenTool, Mail } from 'lucide-react';
+import { Copy, Download, RefreshCw, FileText, Instagram, Facebook, Linkedin, Twitter, Music, Youtube, Hash, PenTool, Mail, ExternalLink, Loader2, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8001';
