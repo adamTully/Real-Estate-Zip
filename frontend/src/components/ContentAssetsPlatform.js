@@ -111,7 +111,7 @@ const PlatformIcon = ({ platform }) => {
 };
 
 // Content Row Component (Table Style)
-const ContentRow = ({ item, onCopy, onDownload, onClick }) => (
+const ContentRow = ({ item, onCopy, onDownload, onClick, platform, onPostToInstagram, instagramConnected, posting }) => (
   <div className="border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors">
     <div 
       className="p-4 cursor-pointer" 
@@ -146,6 +146,36 @@ const ContentRow = ({ item, onCopy, onDownload, onClick }) => (
         </div>
         
         <div className="flex gap-1 ml-4">
+          {/* Instagram Post Button - only show for Instagram platform */}
+          {platform === 'instagram' && (
+            <Button 
+              variant={instagramConnected ? "default" : "outline"}
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (instagramConnected) {
+                  onPostToInstagram(item);
+                } else {
+                  // Handle connection flow
+                  alert('Please connect your Instagram account first');
+                }
+              }}
+              disabled={posting}
+              className={instagramConnected 
+                ? "h-8 px-2 bg-pink-500 hover:bg-pink-600 text-white text-xs"
+                : "h-8 px-2 border-pink-300 text-pink-600 hover:bg-pink-50 text-xs"
+              }
+              title={instagramConnected ? "Post to Instagram" : "Connect Instagram to post"}
+            >
+              {posting ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Instagram className="w-3 h-3" />
+              )}
+              {!posting && <span className="ml-1">Post</span>}
+            </Button>
+          )}
+          
           <Button 
             variant="ghost" 
             size="sm"
