@@ -103,6 +103,30 @@ class TokenResponse(BaseModel):
     token_type: str
     user: UserResponse
 
+# Instagram Models
+class InstagramConnection(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    instagram_user_id: str
+    username: str
+    access_token: str
+    token_expires_at: Optional[datetime] = None
+    account_type: str  # BUSINESS, CREATOR, PERSONAL
+    connected_at: datetime = Field(default_factory=datetime.utcnow)
+    is_active: bool = True
+
+class InstagramPostRequest(BaseModel):
+    content: str
+    image_url: Optional[str] = None
+    instagram_account_id: Optional[str] = None  # If user has multiple accounts
+
+class InstagramPostResponse(BaseModel):
+    success: bool
+    post_id: Optional[str] = None
+    permalink: Optional[str] = None
+    message: str
+    error: Optional[str] = None
+
 # Auth utility functions
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
