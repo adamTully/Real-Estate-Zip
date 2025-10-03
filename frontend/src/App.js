@@ -1060,6 +1060,7 @@ function AppContent() {
             <DetailLayout activeKey="content_assets" />
           </ProtectedRoute>
         } />
+        <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       
