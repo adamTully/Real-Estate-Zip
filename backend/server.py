@@ -2028,6 +2028,25 @@ async def disconnect_instagram(current_user: dict = Depends(get_current_user)):
         "connections_removed": result.modified_count
     }
 
+@api_router.get("/instagram/webhook")
+async def verify_instagram_webhook(hub_mode: str = None, hub_challenge: str = None, hub_verify_token: str = None):
+    """Verify Instagram webhook endpoint"""
+    verify_token = os.environ.get('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', 'zipterritory_webhook_verify_2025')
+    
+    if hub_mode == "subscribe" and hub_verify_token == verify_token:
+        logging.info("Instagram webhook verified successfully")
+        return int(hub_challenge)
+    else:
+        logging.error(f"Instagram webhook verification failed. Mode: {hub_mode}, Token: {hub_verify_token}")
+        raise HTTPException(status_code=403, detail="Webhook verification failed")
+
+@api_router.post("/instagram/webhook")
+async def handle_instagram_webhook(request: dict):
+    """Handle Instagram webhook events"""
+    # For now, just log the webhook data
+    logging.info(f"Instagram webhook received: {request}")
+    return {"status": "success"}
+
 # Mount router and middleware
 app.include_router(api_router)
 app.add_middleware(
