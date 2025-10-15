@@ -2030,25 +2030,31 @@ async def disconnect_instagram(current_user: dict = Depends(get_current_user)):
 
 @api_router.get("/instagram/webhook")
 async def verify_instagram_webhook(request: Request):
-    """Verify Instagram webhook endpoint"""
-    from fastapi import Response
-    
-    verify_token = os.environ.get('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', 'zipterritory_webhook_verify_2025')
+    """Verify Instagram webhook endpoint - Meta verification"""
+    verify_token = os.environ.get('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', 'postcodeig_verify_oct2025')
     
     # Get query parameters with dots
     hub_mode = request.query_params.get('hub.mode')
     hub_challenge = request.query_params.get('hub.challenge')
     hub_verify_token = request.query_params.get('hub.verify_token')
     
-    logging.info(f"Webhook verification attempt - Mode: {hub_mode}, Challenge: {hub_challenge}, Token: {hub_verify_token}")
+    logging.info(f"Meta webhook verification - Mode: {hub_mode}, Challenge: {hub_challenge[:10] if hub_challenge else None}..., Token: {hub_verify_token}")
     
     if hub_mode == "subscribe" and hub_verify_token == verify_token:
-        logging.info("Instagram webhook verified successfully")
-        # Return plain text response, not JSON
-        return Response(content=hub_challenge, media_type="text/plain")
+        logging.info("✅ Meta webhook verification SUCCESS")
+        # Return ONLY the raw challenge string as plain text
+        return Response(
+            content=hub_challenge, 
+            media_type="text/plain",
+            headers={"Cache-Control": "no-cache"}
+        )
     else:
-        logging.error(f"Instagram webhook verification failed. Mode: {hub_mode}, Expected token: {verify_token}, Received token: {hub_verify_token}")
-        raise HTTPException(status_code=403, detail="Webhook verification failed")
+        logging.error(f"❌ Meta webhook verification FAILED - Expected: {verify_token}, Got: {hub_verify_token}")
+        return Response(
+            content="Forbidden", 
+            status_code=403, 
+            media_type="text/plain"
+        )
 
 @api_router.post("/instagram/webhook")
 async def handle_instagram_webhook(request: dict):
