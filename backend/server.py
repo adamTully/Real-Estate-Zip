@@ -2057,11 +2057,26 @@ async def verify_instagram_webhook(request: Request):
         )
 
 @api_router.post("/instagram/webhook")
-async def handle_instagram_webhook(request: dict):
-    """Handle Instagram webhook events"""
-    # For now, just log the webhook data
-    logging.info(f"Instagram webhook received: {request}")
-    return {"status": "success"}
+async def handle_instagram_webhook(request: Request):
+    """Handle Instagram webhook events - Meta POST requests"""
+    try:
+        # Get the raw body for webhook validation if needed
+        body = await request.body()
+        logging.info(f"📱 Instagram webhook POST received: {len(body)} bytes")
+        
+        # Return 200 quickly as required by Meta
+        return Response(
+            content="OK", 
+            status_code=200, 
+            media_type="text/plain"
+        )
+    except Exception as e:
+        logging.error(f"❌ Webhook POST error: {str(e)}")
+        return Response(
+            content="Error", 
+            status_code=500, 
+            media_type="text/plain"
+        )
 
 # Mount router and middleware
 app.include_router(api_router)
