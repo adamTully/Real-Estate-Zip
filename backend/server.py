@@ -2033,25 +2033,39 @@ async def verify_instagram_webhook(request: Request):
     """Verify Instagram webhook endpoint - Meta verification"""
     verify_token = os.environ.get('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', 'postcodeig_verify_oct2025')
     
+    # Log all request details for debugging
+    logging.info(f"🔍 Webhook verification request from: {request.client.host if request.client else 'unknown'}")
+    logging.info(f"🔍 User-Agent: {request.headers.get('user-agent', 'none')}")
+    logging.info(f"🔍 All headers: {dict(request.headers)}")
+    
     # Get query parameters with dots
     hub_mode = request.query_params.get('hub.mode')
-    hub_challenge = request.query_params.get('hub.challenge')
+    hub_challenge = request.query_params.get('hub.challenge')  
     hub_verify_token = request.query_params.get('hub.verify_token')
     
-    logging.info(f"Meta webhook verification - Mode: {hub_mode}, Challenge: {hub_challenge[:10] if hub_challenge else None}..., Token: {hub_verify_token}")
+    logging.info(f"🔍 Query params - Mode: {hub_mode}, Challenge: {hub_challenge[:20] if hub_challenge else None}..., Token: {hub_verify_token}")
     
-    if hub_mode == "subscribe" and hub_verify_token == verify_token:
+    # More flexible verification - handle edge cases
+    if hub_mode == "subscribe" and hub_verify_token == verify_token and hub_challenge:
         logging.info("✅ Meta webhook verification SUCCESS")
-        # Return ONLY the raw challenge string as plain text
+        # Return exactly what Meta expects - just the challenge string
         return Response(
-            content=hub_challenge, 
-            media_type="text/plain",
-            headers={"Cache-Control": "no-cache"}
+            content=str(hub_challenge), 
+            media_type="text/plain; charset=utf-8",
+            headers={
+                "Cache-Control": "no-cache, no-store, must-revalidate",
+                "Pragma": "no-cache",
+                "Expires": "0"
+            }
         )
     else:
-        logging.error(f"❌ Meta webhook verification FAILED - Expected: {verify_token}, Got: {hub_verify_token}")
+        logging.error(f"❌ Meta webhook verification FAILED")
+        logging.error(f"   Expected token: {verify_token}")
+        logging.error(f"   Received token: {hub_verify_token}")  
+        logging.error(f"   Mode: {hub_mode}")
+        logging.error(f"   Challenge present: {bool(hub_challenge)}")
         return Response(
-            content="Forbidden", 
+            content="Verification failed", 
             status_code=403, 
             media_type="text/plain"
         )
