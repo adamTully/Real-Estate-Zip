@@ -2028,7 +2028,7 @@ async def disconnect_instagram(current_user: dict = Depends(get_current_user)):
         "connections_removed": result.modified_count
     }
 
-@api_router.get("/instagram/webhook")
+@api_router.api_route("/instagram/webhook", methods=["GET", "HEAD"])
 async def verify_instagram_webhook(request: Request):
     """Verify Instagram webhook endpoint - Meta verification"""
     verify_token = os.environ.get('INSTAGRAM_WEBHOOK_VERIFY_TOKEN', 'postcodeig_verify_oct2025')
