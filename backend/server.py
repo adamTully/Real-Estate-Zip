@@ -894,17 +894,17 @@ class InstagramService:
         pass
     
     def get_oauth_url(self, state: str = None) -> str:
-        """Generate Facebook OAuth authorization URL for Instagram access"""
+        """Generate Facebook OAuth authorization URL for Instagram Graph API access"""
         params = {
             'client_id': INSTAGRAM_APP_ID,
             'redirect_uri': INSTAGRAM_REDIRECT_URI,
-            'scope': 'instagram_basic',  # Facebook scope that includes Instagram access
+            'scope': 'instagram_basic,instagram_content_publish',  # Graph API scopes for content publishing
             'response_type': 'code'
         }
         if state:
             params['state'] = state
             
-        # Use Facebook OAuth which then provides Instagram access
+        # Use Facebook OAuth for Instagram Graph API
         return f"https://www.facebook.com/v18.0/dialog/oauth?" + urllib.parse.urlencode(params)
     
     async def exchange_code_for_token(self, code: str) -> Dict[str, Any]:
