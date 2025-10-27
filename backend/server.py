@@ -898,7 +898,7 @@ class InstagramService:
         params = {
             'client_id': INSTAGRAM_APP_ID,
             'redirect_uri': INSTAGRAM_REDIRECT_URI,
-            'scope': 'instagram_basic,instagram_content_publish',  # Graph API scopes for content publishing
+            'scope': 'pages_show_list,instagram_graph_user_profile,instagram_graph_user_media',  # Correct Graph API scopes
             'response_type': 'code'
         }
         if state:
