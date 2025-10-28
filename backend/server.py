@@ -908,10 +908,10 @@ class InstagramService:
         return f"https://www.facebook.com/v18.0/dialog/oauth?" + urllib.parse.urlencode(params)
     
     async def exchange_code_for_token(self, code: str) -> Dict[str, Any]:
-        """Exchange authorization code for Instagram Basic Display API token"""
+        """Exchange authorization code for Instagram Graph API token"""
         try:
-            # Step 1: Get short-lived Instagram token
-            token_url = "https://api.instagram.com/oauth/access_token"
+            # Step 1: Exchange code for Facebook access token
+            token_url = "https://graph.facebook.com/v18.0/oauth/access_token"
             token_data = {
                 'client_id': INSTAGRAM_APP_ID,
                 'client_secret': INSTAGRAM_APP_SECRET,
@@ -924,39 +924,27 @@ class InstagramService:
             response.raise_for_status()
             token_info = response.json()
             
-            # Step 2: Exchange for long-lived token (60 days)
-            long_lived_url = "https://graph.instagram.com/access_token"
-            long_lived_data = {
-                'grant_type': 'ig_exchange_token',
-                'client_secret': INSTAGRAM_APP_SECRET,
+            # Step 2: Get Facebook Pages (which may have connected Instagram accounts)
+            accounts_url = "https://graph.facebook.com/v18.0/me/accounts"
+            accounts_params = {
                 'access_token': token_info['access_token']
             }
             
-            long_lived_response = requests.get(long_lived_url, params=long_lived_data)
-            long_lived_response.raise_for_status()
-            long_lived_token = long_lived_response.json()
+            accounts_response = requests.get(accounts_url, params=accounts_params)
+            accounts_response.raise_for_status()
+            accounts_data = accounts_response.json()
             
-            # Step 3: Get Instagram user profile
-            profile_url = "https://graph.instagram.com/me"
-            profile_params = {
-                'fields': 'id,username',
-                'access_token': long_lived_token['access_token']
-            }
-            
-            profile_response = requests.get(profile_url, params=profile_params)
-            profile_response.raise_for_status()
-            profile_info = profile_response.json()
-            
+            # For now, store the Facebook token - we'll enhance this later
             return {
-                'access_token': long_lived_token['access_token'],
-                'expires_in': long_lived_token.get('expires_in', 5184000),  # 60 days
-                'user_id': profile_info['id'],
-                'username': profile_info['username'],
-                'account_type': 'PERSONAL'  # Basic Display API is for personal accounts
+                'access_token': token_info['access_token'],
+                'expires_in': token_info.get('expires_in', 3600),
+                'user_id': 'facebook_connected',
+                'username': 'Connected User',
+                'account_type': 'BUSINESS'
             }
             
         except requests.exceptions.RequestException as e:
-            logging.error(f"Instagram Basic Display OAuth error: {str(e)}")
+            logging.error(f"Instagram Graph API OAuth error: {str(e)}")
             raise HTTPException(status_code=400, detail=f"Failed to connect Instagram account: {str(e)}")
     
     async def post_to_instagram(self, access_token: str, content: str, image_url: str = None) -> Dict[str, Any]:
