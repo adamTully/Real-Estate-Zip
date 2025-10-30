@@ -203,7 +203,7 @@ class ZipIntelligenceService:
                 "You are an expert real estate market analyst. Provide comprehensive, data-driven "
                 "insights based on the user's requests. Always be specific, actionable, and professional."
             ),
-        ).with_model("openai", "gpt-5")
+        ).with_model("openai", "gpt-4")
 
     async def _normalize_llm_response(self, resp: Any) -> str:
         try:
