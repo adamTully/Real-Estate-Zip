@@ -452,7 +452,7 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
     }
   };
   
-  const postToInstagram = async (item) => {
+  const postToSocialMedia = async (item, targetPlatform = platform) => {
     try {
       setPosting(true);
       setPostingError('');
@@ -462,10 +462,17 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
         throw new Error('Authentication required');
       }
 
-      // For now, we'll post without an image (Instagram actually requires images, but we'll handle that on backend)
-      const postContent = `${item.content}\n\n${item.hashtags || ''}`.trim();
+      // Format content based on platform
+      let postContent = item.content;
+      if (item.hashtags && targetPlatform === 'instagram') {
+        postContent = `${item.content}\n\n${item.hashtags}`.trim();
+      } else if (item.hashtags && targetPlatform === 'facebook') {
+        // Facebook posts work better with hashtags integrated in the text
+        postContent = `${item.content}\n\n${item.hashtags}`.trim();
+      }
       
-      const response = await axios.post(`${API}/instagram/post`, {
+      const apiEndpoint = targetPlatform === 'instagram' ? 'instagram' : 'facebook';
+      const response = await axios.post(`${API}/${apiEndpoint}/post`, {
         content: postContent,
         image_url: null // For MVP, posting without images
       }, {
@@ -474,18 +481,22 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
 
       if (response.data.success) {
         // Show success message
-        setPostingError('✅ Posted successfully to Instagram!');
+        const platformName = targetPlatform === 'instagram' ? 'Instagram' : 'Facebook';
+        setPostingError(`✅ Posted successfully to ${platformName}!`);
         setTimeout(() => setPostingError(''), 5000);
       } else {
-        throw new Error(response.data.error || 'Failed to post to Instagram');
+        throw new Error(response.data.error || `Failed to post to ${targetPlatform}`);
       }
     } catch (err) {
-      console.error('Error posting to Instagram:', err);
-      setPostingError(err.response?.data?.error || err.message || 'Failed to post to Instagram');
+      console.error(`Error posting to ${targetPlatform}:`, err);
+      setPostingError(err.response?.data?.error || err.message || `Failed to post to ${targetPlatform}`);
     } finally {
       setPosting(false);
     }
   };
+  
+  // Keep backward compatibility
+  const postToInstagram = (item) => postToSocialMedia(item, 'instagram');
 
   const openDrawer = (item) => {
     console.log('Opening drawer for item:', item); // Debug log
