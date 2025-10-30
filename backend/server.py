@@ -878,6 +878,70 @@ Requirements:
             ]
         }
 
+    async def generate_facebook_content(self, zip_code: str, location_info: Dict[str, Any], buyer_migration: Dict[str, Any], seo_social_trends: Dict[str, Any], content_strategy: Dict[str, Any]) -> Dict[str, Any]:
+        city_name = location_info.get('city', 'Unknown')
+        state_name = location_info.get('state', 'Unknown')
+        
+        prompt = f"""
+Generate Facebook content for real estate agents targeting ZIP code {zip_code} ({city_name}, {state_name}).
+
+Using this market intelligence:
+BUYER INSIGHTS: {buyer_migration}...
+FACEBOOK STRATEGY: Look for Facebook-specific guidance in the content strategy.
+SEO DATA: Extract Facebook content angles from the social media trends data.
+
+Generate 4 Facebook posts optimized for real estate agents targeting relocation buyers.
+
+Return ONLY valid JSON:
+{{
+  "summary": "Facebook content for {city_name}, {state_name}",
+  "facebook_posts": [
+    {{
+      "name": "fb-post-1-{zip_code}.txt",
+      "title": "Moving to {city_name}: Community Insights",
+      "content": "Complete Facebook post text here...",
+      "post_type": "status",
+      "engagement_hooks": "🏘️ Ask a question to drive comments",
+      "cta": "Comment below with your questions!",
+      "visual_concept": "Community photos with local highlights"
+    }}
+  ]
+}}
+
+Requirements:
+- 2 community-focused posts (200-300 words each, great for community engagement)
+- 1 market update post (data-driven, 150-200 words)
+- 1 buyer testimonial/success story format (150-200 words)
+- Include engagement hooks and clear CTAs
+- Reference buyer migration insights naturally
+- Use local SEO keywords from the research
+- Fair Housing compliant language
+- Facebook-friendly formatting (paragraphs, not too many hashtags)
+"""
+        response_text = await self._safe_send(prompt)
+        
+        # Parse JSON response
+        try:
+            import json
+            data = json.loads(response_text)
+            return data
+        except:
+            # Fallback if JSON parsing fails
+            return {
+                "summary": f"Facebook content for {city_name}, {state_name}",
+                "facebook_posts": [
+                    {
+                        "name": f"fb-post-1-{zip_code}.txt",
+                        "title": f"Moving to {city_name}: Community Update",
+                        "content": response_text[:500] + "...",
+                        "post_type": "status", 
+                        "engagement_hooks": f"🏘️ What questions do you have about {city_name}?",
+                        "cta": "Comment below!",
+                        "visual_concept": f"{city_name} community highlights"
+                    }
+                ]
+            }
+
     async def generate_email_content(self, zip_code: str, location_info: Dict[str, Any], buyer_migration: Dict[str, Any], seo_social_trends: Dict[str, Any], content_strategy: Dict[str, Any]) -> Dict[str, Any]:
         city_name = location_info.get('city', 'Unknown')
         state_name = location_info.get('state', 'Unknown')
