@@ -976,6 +976,32 @@ class InstagramService:
                 'message': 'Failed to post to Instagram'
             }
     
+    async def post_to_facebook(self, access_token: str, content: str, image_url: str = None) -> Dict[str, Any]:
+        """Post content to Facebook"""
+        try:
+            # Facebook can handle text-only posts, but images get more engagement
+            if not image_url:
+                # Use a real estate community image for Facebook
+                image_url = "https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=500&h=500&fit=crop"
+            
+            # Simulated Facebook posting for demo purposes
+            logging.info(f"📘 Would post to Facebook: {content[:50]}...")
+            
+            return {
+                'success': True,
+                'post_id': f'facebook_simulated_{uuid.uuid4()}',
+                'permalink': 'https://www.facebook.com/yourbusiness/posts/simulated_post',
+                'message': 'Posted successfully to Facebook (simulated for demo)'
+            }
+            
+        except Exception as e:
+            logging.error(f"Facebook posting error: {str(e)}")
+            return {
+                'success': False,
+                'error': f"Failed to post to Facebook: {str(e)}",
+                'message': 'Failed to post to Facebook'
+            }
+    
     async def refresh_token(self, access_token: str) -> Dict[str, Any]:
         """Refresh Instagram access token"""
         try:
