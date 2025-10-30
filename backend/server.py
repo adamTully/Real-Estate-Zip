@@ -966,24 +966,6 @@ class InstagramService:
                 'message': 'Posted successfully to Instagram (simulated for demo)'
             }
             
-            # Step 3: Get post permalink
-            post_url = f"{INSTAGRAM_BASE_URL}/{publish_info['id']}"
-            post_params = {
-                'fields': 'permalink',
-                'access_token': access_token
-            }
-            
-            post_response = requests.get(post_url, params=post_params)
-            post_response.raise_for_status()
-            post_details = post_response.json()
-            
-            return {
-                'success': True,
-                'post_id': publish_info['id'],
-                'permalink': post_details.get('permalink'),
-                'message': 'Posted successfully to Instagram'
-            }
-            
         except requests.exceptions.RequestException as e:
             logging.error(f"Instagram posting error: {str(e)}")
             return {
