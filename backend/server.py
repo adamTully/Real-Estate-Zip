@@ -2001,6 +2001,41 @@ async def post_to_instagram(
         error=result.get('error')
     )
 
+@api_router.post("/facebook/post", response_model=InstagramPostResponse)  # Reusing same response model
+async def post_to_facebook(
+    post_request: InstagramPostRequest,  # Reusing same request model
+    current_user: dict = Depends(get_current_user)
+):
+    """Post content to Facebook"""
+    # For Facebook, we can use the same Meta connection since both Instagram and Facebook use Meta OAuth
+    connection = await instagram_connections_collection.find_one({
+        "user_id": current_user["_id"],
+        "is_active": True
+    })
+    
+    if not connection:
+        return InstagramPostResponse(
+            success=False,
+            message="No Facebook account connected",
+            error="Please connect your Facebook account first"
+        )
+    
+    # Post to Facebook
+    instagram_service = InstagramService()  # Can reuse since it's the same Meta service
+    result = await instagram_service.post_to_facebook(
+        access_token=connection['access_token'],
+        content=post_request.content,
+        image_url=post_request.image_url
+    )
+    
+    return InstagramPostResponse(
+        success=result['success'],
+        post_id=result.get('post_id'),
+        permalink=result.get('permalink'),
+        message=result['message'],
+        error=result.get('error')
+    )
+
 @api_router.delete("/instagram/disconnect")
 async def disconnect_instagram(current_user: dict = Depends(get_current_user)):
     """Disconnect Instagram account"""
