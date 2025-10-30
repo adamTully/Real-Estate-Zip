@@ -775,7 +775,7 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
                 platform={platform}
                 onCopy={onCopy}
                 onDownload={onDownload}
-                onPostToInstagram={postToInstagram}
+                onPostToInstagram={postToSocialMedia}
                 instagramConnected={instagramConnected}
                 posting={posting}
                 onClick={(clickedItem) => {
