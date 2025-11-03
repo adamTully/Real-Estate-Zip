@@ -1092,6 +1092,86 @@ class InstagramService:
             logging.error(f"Instagram token refresh error: {str(e)}")
             raise HTTPException(status_code=400, detail=f"Failed to refresh Instagram token: {str(e)}")
 
+# LinkedIn Service
+class LinkedInService:
+    def __init__(self):
+        self.client_id = os.environ.get('LINKEDIN_CLIENT_ID', '')
+        self.client_secret = os.environ.get('LINKEDIN_CLIENT_SECRET', '')
+        self.redirect_uri = os.environ.get('LINKEDIN_REDIRECT_URI', '')
+    
+    def get_oauth_url(self, state: str = None) -> str:
+        """Generate LinkedIn OAuth authorization URL"""
+        params = {
+            'response_type': 'code',
+            'client_id': self.client_id,
+            'redirect_uri': self.redirect_uri,
+            'scope': 'openid profile email w_member_social',  # LinkedIn permissions for posting
+        }
+        if state:
+            params['state'] = state
+            
+        return f"https://www.linkedin.com/oauth/v2/authorization?" + urllib.parse.urlencode(params)
+    
+    async def exchange_code_for_token(self, code: str) -> Dict[str, Any]:
+        """Exchange authorization code for LinkedIn access token"""
+        try:
+            # Step 1: Get access token
+            token_url = "https://www.linkedin.com/oauth/v2/accessToken"
+            token_data = {
+                'grant_type': 'authorization_code',
+                'code': code,
+                'client_id': self.client_id,
+                'client_secret': self.client_secret,
+                'redirect_uri': self.redirect_uri
+            }
+            
+            response = requests.post(token_url, data=token_data)
+            response.raise_for_status()
+            token_info = response.json()
+            
+            # Step 2: Get user profile
+            profile_url = "https://api.linkedin.com/v2/userinfo"
+            headers = {
+                'Authorization': f'Bearer {token_info["access_token"]}'
+            }
+            
+            profile_response = requests.get(profile_url, headers=headers)
+            profile_response.raise_for_status()
+            profile_info = profile_response.json()
+            
+            return {
+                'access_token': token_info['access_token'],
+                'expires_in': token_info.get('expires_in', 3600),
+                'user_id': profile_info['sub'],
+                'name': profile_info.get('name', 'LinkedIn User'),
+                'email': profile_info.get('email', '')
+            }
+            
+        except requests.exceptions.RequestException as e:
+            logging.error(f"LinkedIn OAuth error: {str(e)}")
+            raise HTTPException(status_code=400, detail=f"Failed to connect LinkedIn account: {str(e)}")
+    
+    async def post_to_linkedin(self, access_token: str, content: str) -> Dict[str, Any]:
+        """Post content to LinkedIn"""
+        try:
+            # Simulated LinkedIn posting for demo purposes
+            logging.info(f"💼 Would post to LinkedIn: {content[:50]}...")
+            
+            return {
+                'success': True,
+                'post_id': f'linkedin_simulated_{uuid.uuid4()}',
+                'permalink': 'https://www.linkedin.com/feed/update/simulated_post',
+                'message': 'Posted successfully to LinkedIn (simulated for demo)'
+            }
+            
+        except Exception as e:
+            logging.error(f"LinkedIn posting error: {str(e)}")
+            return {
+                'success': False,
+                'error': f"Failed to post to LinkedIn: {str(e)}",
+                'message': 'Failed to post to LinkedIn'
+            }
+
 # Status helpers
 async def _init_status(zip_code: str) -> Dict[str, Any]:
     now = datetime.utcnow()
