@@ -128,6 +128,18 @@ class InstagramPostResponse(BaseModel):
     message: str
     error: Optional[str] = None
 
+# LinkedIn Models
+class LinkedInConnection(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    linkedin_user_id: str
+    name: str
+    email: str
+    access_token: str
+    token_expires_at: Optional[datetime] = None
+    connected_at: datetime = Field(default_factory=datetime.utcnow)
+    is_active: bool = True
+
 # Auth utility functions
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
