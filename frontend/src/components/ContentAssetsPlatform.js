@@ -455,6 +455,42 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
     }
   };
   
+  const checkLinkedInConnection = async () => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      if (!token) return;
+      
+      const response = await axios.get(`${API}/linkedin/connection`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      setLinkedinConnected(response.data.connected);
+    } catch (err) {
+      console.error('Error checking LinkedIn connection:', err);
+      setLinkedinConnected(false);
+    }
+  };
+  
+  const connectLinkedIn = async () => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        setPostingError('Authentication required');
+        return;
+      }
+
+      const response = await axios.get(`${API}/linkedin/auth-url`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      // Redirect to LinkedIn OAuth
+      window.location.href = response.data.auth_url;
+    } catch (err) {
+      console.error('Error getting LinkedIn auth URL:', err);
+      setPostingError(err.response?.data?.detail || 'Failed to connect LinkedIn');
+    }
+  };
+  
   const postToSocialMedia = async (item, targetPlatform = platform) => {
     try {
       setPosting(true);
