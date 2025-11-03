@@ -404,8 +404,9 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   
-  // Instagram posting states
+  // Social media posting states
   const [instagramConnected, setInstagramConnected] = useState(false);
+  const [linkedinConnected, setLinkedinConnected] = useState(false);
   const [posting, setPosting] = useState(false);
   const [postingError, setPostingError] = useState('');
   
