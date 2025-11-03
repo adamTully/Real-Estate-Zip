@@ -146,31 +146,43 @@ const ContentRow = ({ item, onCopy, onDownload, onClick, platform, onPostToInsta
         </div>
         
         <div className="flex gap-1 ml-4">
-          {/* Social Media Post Buttons - Instagram and Facebook */}
-          {(platform === 'instagram' || platform === 'facebook') && (
+          {/* Social Media Post Buttons - Instagram, Facebook, LinkedIn */}
+          {(platform === 'instagram' || platform === 'facebook' || platform === 'linkedin') && (
             <Button 
-              variant={instagramConnected ? "default" : "outline"}
+              variant={(platform === 'linkedin' ? linkedinConnected : instagramConnected) ? "default" : "outline"}
               size="sm"
               onClick={(e) => {
                 e.stopPropagation();
-                if (instagramConnected) {
+                const isConnected = platform === 'linkedin' ? linkedinConnected : instagramConnected;
+                if (isConnected) {
                   onPostToInstagram(item, platform);
                 } else {
-                  // Handle connection flow
-                  alert(`Please connect your ${platform === 'instagram' ? 'Instagram' : 'Facebook'} account first`);
+                  alert(`Please connect your ${platform === 'instagram' ? 'Instagram' : platform === 'facebook' ? 'Facebook' : 'LinkedIn'} account first`);
                 }
               }}
               disabled={posting}
-              className={instagramConnected 
-                ? `h-8 px-2 ${platform === 'instagram' ? 'bg-pink-500 hover:bg-pink-600' : 'bg-blue-500 hover:bg-blue-600'} text-white text-xs`
-                : `h-8 px-2 ${platform === 'instagram' ? 'border-pink-300 text-pink-600 hover:bg-pink-50' : 'border-blue-300 text-blue-600 hover:bg-blue-50'} text-xs`
+              className={(platform === 'linkedin' ? linkedinConnected : instagramConnected)
+                ? `h-8 px-2 ${
+                    platform === 'instagram' ? 'bg-pink-500 hover:bg-pink-600' : 
+                    platform === 'facebook' ? 'bg-blue-500 hover:bg-blue-600' :
+                    'bg-blue-700 hover:bg-blue-800'
+                  } text-white text-xs`
+                : `h-8 px-2 ${
+                    platform === 'instagram' ? 'border-pink-300 text-pink-600 hover:bg-pink-50' : 
+                    platform === 'facebook' ? 'border-blue-300 text-blue-600 hover:bg-blue-50' :
+                    'border-blue-700 text-blue-700 hover:bg-blue-50'
+                  } text-xs`
               }
-              title={instagramConnected ? `Post to ${platform === 'instagram' ? 'Instagram' : 'Facebook'}` : `Connect ${platform === 'instagram' ? 'Instagram' : 'Facebook'} to post`}
+              title={(platform === 'linkedin' ? linkedinConnected : instagramConnected) 
+                ? `Post to ${platform === 'instagram' ? 'Instagram' : platform === 'facebook' ? 'Facebook' : 'LinkedIn'}` 
+                : `Connect ${platform === 'instagram' ? 'Instagram' : platform === 'facebook' ? 'Facebook' : 'LinkedIn'} to post`}
             >
               {posting ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
               ) : (
-                platform === 'instagram' ? <Instagram className="w-3 h-3" /> : <Facebook className="w-3 h-3" />
+                platform === 'instagram' ? <Instagram className="w-3 h-3" /> : 
+                platform === 'facebook' ? <Facebook className="w-3 h-3" /> :
+                <Linkedin className="w-3 h-3" />
               )}
               {!posting && <span className="ml-1">Post</span>}
             </Button>
