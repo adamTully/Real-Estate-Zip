@@ -728,8 +728,8 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
         </Card>
       )}
       
-      {/* Instagram Posting Error/Success Messages */}
-      {platform === 'instagram' && postingError && (
+      {/* Social Media Posting Error/Success Messages */}
+      {(platform === 'instagram' || platform === 'facebook') && postingError && (
         <div className={`${postingError.startsWith('✅') ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'} border rounded-lg p-3`}>
           <p className={`text-sm ${postingError.startsWith('✅') ? 'text-green-700' : 'text-red-700'}`}>
             {postingError}
