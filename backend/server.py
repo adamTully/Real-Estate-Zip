@@ -2189,6 +2189,97 @@ async def post_to_facebook(
         error=result.get('error')
     )
 
+# LinkedIn Integration Endpoints
+@api_router.get("/linkedin/auth-url")
+async def get_linkedin_auth_url(current_user: dict = Depends(get_current_user)):
+    """Get LinkedIn OAuth authorization URL"""
+    linkedin_service = LinkedInService()
+    state = f"user_{current_user['_id']}"
+    auth_url = linkedin_service.get_oauth_url(state=state)
+    
+    return {
+        "auth_url": auth_url,
+        "message": "Redirect user to this URL to connect LinkedIn account"
+    }
+
+@api_router.get("/linkedin/connection")
+async def get_linkedin_connection(current_user: dict = Depends(get_current_user)):
+    """Get user's LinkedIn connection status"""
+    connection = await linkedin_connections_collection.find_one({
+        "user_id": current_user["_id"],
+        "is_active": True
+    })
+    
+    if not connection:
+        return {
+            "connected": False,
+            "message": "No LinkedIn account connected"
+        }
+    
+    # Check if token is expired
+    if connection.get('token_expires_at') and connection['token_expires_at'] < datetime.utcnow():
+        return {
+            "connected": False,
+            "message": "LinkedIn token expired",
+            "error": "Please reconnect your LinkedIn account"
+        }
+    
+    return {
+        "connected": True,
+        "name": connection['name'],
+        "email": connection['email'],
+        "connected_at": connection['connected_at'],
+        "message": "LinkedIn account connected successfully"
+    }
+
+@api_router.post("/linkedin/post", response_model=InstagramPostResponse)
+async def post_to_linkedin(
+    post_request: InstagramPostRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """Post content to LinkedIn"""
+    # Get user's LinkedIn connection
+    connection = await linkedin_connections_collection.find_one({
+        "user_id": current_user["_id"],
+        "is_active": True
+    })
+    
+    if not connection:
+        return InstagramPostResponse(
+            success=False,
+            message="No LinkedIn account connected",
+            error="Please connect your LinkedIn account first"
+        )
+    
+    # Post to LinkedIn
+    linkedin_service = LinkedInService()
+    result = await linkedin_service.post_to_linkedin(
+        access_token=connection['access_token'],
+        content=post_request.content
+    )
+    
+    return InstagramPostResponse(
+        success=result['success'],
+        post_id=result.get('post_id'),
+        permalink=result.get('permalink'),
+        message=result['message'],
+        error=result.get('error')
+    )
+
+@api_router.delete("/linkedin/disconnect")
+async def disconnect_linkedin(current_user: dict = Depends(get_current_user)):
+    """Disconnect LinkedIn account"""
+    result = await linkedin_connections_collection.update_many(
+        {"user_id": current_user["_id"]},
+        {"$set": {"is_active": False}}
+    )
+    
+    return {
+        "success": True,
+        "message": "LinkedIn account disconnected successfully",
+        "connections_removed": result.modified_count
+    }
+
 @api_router.delete("/instagram/disconnect")
 async def disconnect_instagram(current_user: dict = Depends(get_current_user)):
     """Disconnect Instagram account"""
