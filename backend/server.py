@@ -2266,6 +2266,51 @@ async def post_to_linkedin(
         error=result.get('error')
     )
 
+@api_router.get("/linkedin/callback")
+async def linkedin_oauth_callback(code: str, state: str = None):
+    """Handle LinkedIn OAuth callback"""
+    try:
+        if not state or not state.startswith('user_'):
+            raise HTTPException(status_code=400, detail="Invalid OAuth state")
+        
+        user_id = state.replace('user_', '')
+        
+        # Exchange code for token
+        linkedin_service = LinkedInService()
+        token_info = await linkedin_service.exchange_code_for_token(code)
+        
+        # Calculate token expiration
+        expires_at = datetime.utcnow() + timedelta(seconds=token_info['expires_in'])
+        
+        # Save LinkedIn connection to database
+        connection = LinkedInConnection(
+            user_id=user_id,
+            linkedin_user_id=token_info['user_id'],
+            name=token_info['name'],
+            email=token_info['email'],
+            access_token=token_info['access_token'],
+            token_expires_at=expires_at
+        )
+        
+        # Remove any existing connection for this user
+        await linkedin_connections_collection.delete_many({"user_id": user_id})
+        
+        # Insert new connection
+        await linkedin_connections_collection.insert_one(connection.dict())
+        
+        # Redirect to frontend success page
+        frontend_url = os.environ.get('REACT_APP_BACKEND_URL', '').replace('/api', '')
+        success_url = f"{frontend_url}/dashboard?linkedin_connected=true"
+        
+        return RedirectResponse(url=success_url)
+        
+    except Exception as e:
+        logging.error(f"LinkedIn OAuth callback error: {str(e)}")
+        # Redirect to frontend error page
+        frontend_url = os.environ.get('REACT_APP_BACKEND_URL', '').replace('/api', '')
+        error_url = f"{frontend_url}/dashboard?linkedin_error=true"
+        return RedirectResponse(url=error_url)
+
 @api_router.delete("/linkedin/disconnect")
 async def disconnect_linkedin(current_user: dict = Depends(get_current_user)):
     """Disconnect LinkedIn account"""
