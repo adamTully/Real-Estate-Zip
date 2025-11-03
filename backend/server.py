@@ -713,14 +713,16 @@ Requirements:
     async def generate_facebook_content(self, zip_code: str, location_info: Dict[str, Any], buyer_migration: Dict[str, Any], seo_social_trends: Dict[str, Any], content_strategy: Dict[str, Any]) -> Dict[str, Any]:
         city_name = location_info.get('city', 'Unknown')
         state_name = location_info.get('state', 'Unknown')
-        try:
-            buyer_insights = buyer_migration.get('analysis_content', '')[:500]
-            facebook_strategy = content_strategy.get('analysis_content', '')
-            
-            prompt = f"""
-You are a Facebook content specialist for real estate agents in {city_name}, {state_name} (ZIP {zip_code}).
+        
+        prompt = f"""
+Generate Facebook content for real estate agents targeting ZIP code {zip_code} ({city_name}, {state_name}).
 
-Using market intelligence data, generate 4 Facebook posts for community engagement and lead generation.
+Using this market intelligence:
+BUYER INSIGHTS: {buyer_migration}...
+FACEBOOK STRATEGY: Look for Facebook-specific guidance in the content strategy.
+SEO DATA: Extract Facebook content angles from the social media trends data.
+
+Generate 4 Facebook posts optimized for real estate agents targeting relocation buyers.
 
 Return ONLY valid JSON:
 {{
@@ -728,46 +730,48 @@ Return ONLY valid JSON:
   "facebook_posts": [
     {{
       "name": "fb-post-1-{zip_code}.txt",
-      "title": "{city_name} Market Update",
-      "content": "Facebook post content here...",
-      "post_type": "page_post",
-      "engagement_angle": "Community discussion starter",
-      "visual_concept": "Local market statistics graphic"
+      "title": "Moving to {city_name}: Community Insights",
+      "content": "Complete Facebook post text here...",
+      "post_type": "status",
+      "engagement_hooks": "🏘️ Ask a question to drive comments",
+      "cta": "Comment below with your questions!",
+      "visual_concept": "Community photos with local highlights"
     }}
   ]
 }}
 
 Requirements:
-- 2 page posts (community-focused, 100-150 words)
-- 2 reel concepts (trend-based, 80-120 words)
-- Focus on community engagement and local insights
-- Include calls-to-action for consultation bookings
-- Reference buyer migration patterns for {city_name}
+- 2 community-focused posts (200-300 words each, great for community engagement)
+- 1 market update post (data-driven, 150-200 words)
+- 1 buyer testimonial/success story format (150-200 words)
+- Include engagement hooks and clear CTAs
+- Reference buyer migration insights naturally
+- Use local SEO keywords from the research
+- Fair Housing compliant language
+- Facebook-friendly formatting (paragraphs, not too many hashtags)
 """
-            response_text = await self._safe_send(prompt)
-            
-            try:
-                import json
-                return json.loads(response_text)
-            except:
-                return {
-                    "summary": f"Facebook content for {city_name}, {state_name}",
-                    "facebook_posts": [
-                        {
-                            "name": f"fb-post-1-{zip_code}.txt",
-                            "title": f"{city_name} Market Update",
-                            "content": response_text[:400] + "...",
-                            "post_type": "page_post",
-                            "engagement_angle": "Market discussion",
-                            "visual_concept": "Market statistics"
-                        }
-                    ]
-                }
-        except Exception as e:
+        response_text = await self._safe_send(prompt)
+        
+        # Parse JSON response
+        try:
+            import json
+            data = json.loads(response_text)
+            return data
+        except:
+            # Fallback if JSON parsing fails
             return {
-                "summary": f"Facebook content (fallback) for {city_name}, {state_name}",
-                "facebook_posts": [],
-                "error": str(e)
+                "summary": f"Facebook content for {city_name}, {state_name}",
+                "facebook_posts": [
+                    {
+                        "name": f"fb-post-1-{zip_code}.txt",
+                        "title": f"Moving to {city_name}: Community Update",
+                        "content": response_text[:500] + "...",
+                        "post_type": "status", 
+                        "engagement_hooks": f"🏘️ What questions do you have about {city_name}?",
+                        "cta": "Comment below!",
+                        "visual_concept": f"{city_name} community highlights"
+                    }
+                ]
             }
 
     async def generate_tiktok_content(self, zip_code: str, location_info: Dict[str, Any], buyer_migration: Dict[str, Any], seo_social_trends: Dict[str, Any], content_strategy: Dict[str, Any]) -> Dict[str, Any]:
