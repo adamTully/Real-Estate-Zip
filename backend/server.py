@@ -53,6 +53,7 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 users_collection = db.users
 instagram_connections_collection = db.instagram_connections
+linkedin_connections_collection = db.linkedin_connections
 
 # App and router
 app = FastAPI()
