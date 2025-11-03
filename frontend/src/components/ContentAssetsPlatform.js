@@ -721,46 +721,54 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
         </div>
       </div>
 
-      {/* Meta (Instagram/Facebook) Connection Status */}
-      {(platform === 'instagram' || platform === 'facebook') && (
+      {/* Social Media Connection Status */}
+      {(platform === 'instagram' || platform === 'facebook' || platform === 'linkedin') && (
         <Card className="p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               {platform === 'instagram' ? (
                 <Instagram className="w-5 h-5 text-pink-500" />
-              ) : (
+              ) : platform === 'facebook' ? (
                 <Facebook className="w-5 h-5 text-blue-500" />
+              ) : (
+                <Linkedin className="w-5 h-5 text-blue-700" />
               )}
               <div>
                 <h4 className="font-medium text-neutral-900 text-sm">
-                  {platform === 'instagram' ? 'Instagram' : 'Facebook'} Connection
+                  {platform === 'instagram' ? 'Instagram' : platform === 'facebook' ? 'Facebook' : 'LinkedIn'} Connection
                 </h4>
-                {instagramConnected ? (
+                {(platform === 'linkedin' ? linkedinConnected : instagramConnected) ? (
                   <div className="flex items-center gap-2 text-sm text-green-600">
                     <div className="w-2 h-2 bg-green-500 rounded-full"></div>
                     <span>Connected - Ready to post</span>
                   </div>
                 ) : (
                   <p className="text-sm text-neutral-500">
-                    Connect your {platform === 'instagram' ? 'Instagram' : 'Facebook'} account to post directly
+                    Connect your {platform === 'instagram' ? 'Instagram' : platform === 'facebook' ? 'Facebook' : 'LinkedIn'} account to post directly
                   </p>
                 )}
               </div>
             </div>
             
-            {!instagramConnected && (
+            {!(platform === 'linkedin' ? linkedinConnected : instagramConnected) && (
               <Button
                 variant="default"
                 size="sm"
-                onClick={connectInstagram}
-                className={platform === 'instagram' ? "bg-pink-500 hover:bg-pink-600" : "bg-blue-500 hover:bg-blue-600"}
+                onClick={platform === 'linkedin' ? connectLinkedIn : connectInstagram}
+                className={
+                  platform === 'instagram' ? "bg-pink-500 hover:bg-pink-600" : 
+                  platform === 'facebook' ? "bg-blue-500 hover:bg-blue-600" :
+                  "bg-blue-700 hover:bg-blue-800"
+                }
               >
                 {platform === 'instagram' ? (
                   <Instagram className="w-4 h-4 mr-2" />
-                ) : (
+                ) : platform === 'facebook' ? (
                   <Facebook className="w-4 h-4 mr-2" />
+                ) : (
+                  <Linkedin className="w-4 h-4 mr-2" />
                 )}
-                Connect {platform === 'instagram' ? 'Instagram' : 'Facebook'}
+                Connect {platform === 'instagram' ? 'Instagram' : platform === 'facebook' ? 'Facebook' : 'LinkedIn'}
               </Button>
             )}
           </div>
