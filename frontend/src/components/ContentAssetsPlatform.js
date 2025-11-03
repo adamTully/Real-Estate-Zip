@@ -410,10 +410,12 @@ const PlatformTab = ({ platform, zipCode, onCopy, onDownload }) => {
   const [posting, setPosting] = useState(false);
   const [postingError, setPostingError] = useState('');
   
-  // Check Meta (Instagram/Facebook) connection status on mount
+  // Check social media connection status on mount
   React.useEffect(() => {
     if (platform === 'instagram' || platform === 'facebook') {
       checkInstagramConnection();
+    } else if (platform === 'linkedin') {
+      checkLinkedInConnection();
     }
   }, [platform]);
   
