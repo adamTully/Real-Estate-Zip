@@ -835,12 +835,68 @@ Requirements:
     async def generate_linkedin_content(self, zip_code: str, location_info: Dict[str, Any], buyer_migration: Dict[str, Any], seo_social_trends: Dict[str, Any], content_strategy: Dict[str, Any]) -> Dict[str, Any]:
         city_name = location_info.get('city', 'Unknown')
         state_name = location_info.get('state', 'Unknown')
-        return {
-            "summary": f"LinkedIn content for {city_name}, {state_name}",
-            "linkedin_posts": [
-                {"name": f"li-post-1-{zip_code}.txt", "title": f"{city_name} Market Analysis", "content": f"Professional market insights for {city_name}, {state_name} real estate trends...", "post_type": "update", "professional_angle": "Industry expertise"}
-            ]
-        }
+        
+        prompt = f"""
+Generate LinkedIn content for real estate professionals targeting ZIP code {zip_code} ({city_name}, {state_name}).
+
+Using this market intelligence:
+BUYER INSIGHTS: {buyer_migration}...
+LINKEDIN STRATEGY: Look for LinkedIn-specific professional guidance in the content strategy.
+SEO DATA: Extract LinkedIn content angles from the social media trends data.
+
+Generate 4 LinkedIn posts optimized for real estate professionals and business networking.
+
+Return ONLY valid JSON:
+{{
+  "summary": "LinkedIn content for {city_name}, {state_name}",
+  "linkedin_posts": [
+    {{
+      "name": "linkedin-post-1-{zip_code}.txt",
+      "title": "{city_name} Market Analysis: Professional Insights",
+      "content": "Professional LinkedIn post content here...",
+      "post_type": "professional_insight",
+      "industry_focus": "Real Estate & Relocation",
+      "cta": "Share your thoughts in the comments",
+      "hashtags": "#RealEstate #{city_name} #MarketUpdate #Relocation"
+    }}
+  ]
+}}
+
+Requirements:
+- 1 data-driven market analysis post (professional tone, 200-250 words)
+- 1 industry insight/trend post (thought leadership, 150-200 words)  
+- 1 client success story (professional testimonial format, 150-200 words)
+- 1 networking/community building post (150-200 words)
+- Professional, business-appropriate tone
+- Include relevant industry hashtags
+- Reference buyer migration data professionally
+- Use local business/economic insights
+- Fair Housing compliant language
+- LinkedIn-optimized formatting (professional, concise)
+"""
+        response_text = await self._safe_send(prompt)
+        
+        # Parse JSON response
+        try:
+            import json
+            data = json.loads(response_text)
+            return data
+        except:
+            # Fallback if JSON parsing fails
+            return {
+                "summary": f"LinkedIn content for {city_name}, {state_name}",
+                "linkedin_posts": [
+                    {
+                        "name": f"linkedin-post-1-{zip_code}.txt",
+                        "title": f"{city_name} Market Insights: Professional Update",
+                        "content": response_text[:500] + "...",
+                        "post_type": "professional_insight",
+                        "industry_focus": "Real Estate & Relocation",
+                        "cta": "What trends are you seeing in your market?",
+                        "hashtags": f"#RealEstate #{city_name.replace(' ', '')} #MarketUpdate"
+                    }
+                ]
+            }
 
     async def generate_youtube_shorts_content(self, zip_code: str, location_info: Dict[str, Any], buyer_migration: Dict[str, Any], seo_social_trends: Dict[str, Any], content_strategy: Dict[str, Any]) -> Dict[str, Any]:
         city_name = location_info.get('city', 'Unknown')
